@@ -1,4 +1,4 @@
-import re
+﻿import re
 
 MAX_QUESTION_LENGTH = 2000
 
@@ -17,7 +17,6 @@ class GuardrailViolation(ValueError):
 
 
 def validate_user_question(question: str) -> str:
-
     if not isinstance(question, str):
         raise GuardrailViolation("Question must be text.")
 
@@ -29,7 +28,10 @@ def validate_user_question(question: str) -> str:
     if len(cleaned_question) > MAX_QUESTION_LENGTH:
         raise GuardrailViolation("Question is too long.")
 
-    if any(ord(char) < 32 and char not in "\n\t\r" for char in cleaned_question):
+    if any(
+        ord(char) < 32 and char not in "\n\t\r"
+        for char in cleaned_question
+    ):
         raise GuardrailViolation("Unsupported control characters.")
 
     normalized_question = re.sub(
