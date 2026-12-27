@@ -1,0 +1,11 @@
+Employee Knowledge Document
+
+Employee Name: John
+Department: IT
+Role: Database Administrator
+
+Responsibilities:
+1. Manage Oracle databases.
+2. Monitor database performance.
+3. Perform database backups.
+4. Troubleshoot database issues.

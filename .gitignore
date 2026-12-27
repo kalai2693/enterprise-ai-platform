@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.env
+.pytest_cache/
+.coverage
+htmlcov/
+uploads/*
+.webhook_secret
+
+venv/
+.venv/
+.idea/
+.vscode/
+*.log
+
