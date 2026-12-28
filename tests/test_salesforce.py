@@ -265,3 +265,97 @@ def test_factory_rejects_unsupported_mode(monkeypatch):
         match="Unsupported connector sync mode",
     ):
         factory.get_connector_provider()
+
+
+def test_salesforce_rejects_invalid_fields(
+    monkeypatch,
+    salesforce_settings,
+):
+    monkeypatch.setattr(
+        salesforce,
+        "OAuthClient",
+        FakeOAuthClient,
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="Salesforce fields must be a non-empty list",
+    ):
+        salesforce.SalesforceConnectorProvider({
+            "fields": [],
+        })
+
+    with pytest.raises(
+        ValueError,
+        match="Invalid Salesforce field name",
+    ):
+        salesforce.SalesforceConnectorProvider({
+            "fields": ["Name FROM Account"],
+        })
+
+
+def test_salesforce_skips_records_without_id(
+    monkeypatch,
+    salesforce_settings,
+):
+    class MissingIdClient(FakeOAuthClient):
+        async def get(self, endpoint):
+            return FakeResponse({
+                "done": True,
+                "records": [
+                    {"Name": "Invalid Customer"},
+                    {"Id": "ACC003", "Name": "Valid Customer"},
+                ],
+            })
+
+    monkeypatch.setattr(
+        salesforce,
+        "OAuthClient",
+        MissingIdClient,
+    )
+
+    provider = salesforce.SalesforceConnectorProvider()
+
+    records = asyncio.run(provider.fetch_records())
+
+    assert len(records) == 1
+    assert records[0]["external_id"] == "ACC003"
+
+    asyncio.run(provider.close())
+
+
+def test_salesforce_query_uses_configured_fields_and_object(
+    monkeypatch,
+    salesforce_settings,
+):
+    class QueryClient(FakeOAuthClient):
+        async def get(self, endpoint):
+            self.calls.append(endpoint)
+
+            return FakeResponse({
+                "done": True,
+                "records": [],
+            })
+
+    monkeypatch.setattr(
+        salesforce,
+        "OAuthClient",
+        QueryClient,
+    )
+
+    provider = salesforce.SalesforceConnectorProvider({
+        "object_name": "Contact",
+        "fields": ["Name", "Email"],
+    })
+
+    asyncio.run(provider.fetch_records())
+
+    from urllib.parse import parse_qs, urlparse
+
+    query = parse_qs(
+        urlparse(provider.client.calls[0]).query
+    )["q"][0]
+
+    assert query == "SELECT Id, Name, Email FROM Contact"
+
+    asyncio.run(provider.close())
